@@ -18,7 +18,7 @@ npm run zip    # rozhled-amplify.zip pro nasazení bez Gitu
 
 ## Nasazení na AWS Amplify
 
-Nastavení je v `amplify.jsonc` (nové Amplify, ne starší Amplify Hosting).
+Běží na Amplify Hosting. Build je v `amplify.yml`, hlavičky v `customHttp.yml`, publikuje se složka `public`.
 
-- **Bez Gitu:** `npm run zip`, v konzoli Amplify zvolit Upload code a nahrát `rozhled-amplify.zip`.
-- **Z Gitu:** pushnout repozitář a připojit ho.
+- **Z Gitu:** push do `master` spustí nasazení.
+- **Bez Gitu:** `npm run zip` a v konzoli nahrát `rozhled-amplify.zip`.
