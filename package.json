@@ -1,0 +1,11 @@
+{
+  "name": "rozhled",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 4173 --directory public",
+    "test": "node --test tests/*.test.js",
+    "zip": "rm -f rozhled-amplify.zip && zip -qr rozhled-amplify.zip amplify.jsonc package.json public src tests -x '*.DS_Store'"
+  }
+}

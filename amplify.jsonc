@@ -1,0 +1,12 @@
+{
+  "name": "rozhled",
+  "deploy": {
+    "install": "npm install",
+    "build": "npm test",
+    "output_directory": "public"
+  },
+  "env": {
+    "production": {},
+    "preview": {}
+  }
+}

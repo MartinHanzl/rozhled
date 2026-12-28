@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Rozhled: náhodné téma a odpočet</title>
+  <meta name="description" content="Vygeneruj si náhodné téma, zvol čas a zjisti o něm co nejvíc. Trénink všeobecného přehledu.">
+  <meta name="theme-color" content="#a9d9ea">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body data-view="idle">
+  <main>
+    <section class="stage" id="stage">
+      <div class="sky" aria-hidden="true">
+        <div class="sky-dusk"></div>
+        <div class="sky-night"></div>
+        <div class="sun"></div>
+        <svg class="hills" viewBox="0 0 1200 300" preserveAspectRatio="none">
+          <path class="hill-far" d="M0 150 C120 90 210 120 330 80 S560 130 690 70 S960 120 1200 60 V300 H0Z"/>
+          <path class="hill-mid" d="M0 200 C160 130 300 210 470 160 S800 130 930 180 S1110 150 1200 170 V300 H0Z"/>
+          <path class="hill-near" d="M0 262 C220 200 400 290 640 250 S1010 215 1200 256 V300 H0Z"/>
+        </svg>
+        <div class="lights" id="lights"></div>
+      </div>
+
+      <header>
+        <p class="logo">Rozhled</p>
+        <button class="journal-open" id="journal-open" type="button">Deník <span id="journal-count"></span></button>
+      </header>
+
+      <div class="signpost">
+        <div class="sign" id="sign">
+          <div class="sign-face" aria-live="polite">
+            <p class="sign-kind" id="kind" hidden></p>
+            <h1 id="topic" tabindex="-1">Zjisti něco, o čem zatím nic nevíš</h1>
+          </div>
+          <div class="sign-tip" aria-hidden="true"></div>
+        </div>
+        <div class="clock" id="clock" hidden>
+          <span id="time" role="timer" aria-label="Zbývající čas"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="ground">
+      <div class="view" id="view-idle">
+        <div class="due" id="due" hidden>
+          <p id="due-text"></p>
+          <button class="secondary" id="review" type="button">Zopakovat</button>
+        </div>
+        <p class="lead">Vygeneruj si náhodné téma, zvol si čas a zjisti o něm co nejvíc. Až s ním někdo přijde, budeš v obraze.</p>
+        <button class="primary" id="generate" type="button">Vygenerovat téma</button>
+        <fieldset class="langs">
+          <legend>Jazyk témat</legend>
+          <label><input type="radio" name="lang" value="all" checked><span>Obojí</span></label>
+          <label><input type="radio" name="lang" value="cs"><span>Čeština</span></label>
+          <label><input type="radio" name="lang" value="en"><span>Angličtina</span></label>
+        </fieldset>
+        <label class="toggle"><input type="checkbox" id="gaps"><span>Losovat z oblastí, kde mám nejmíň témat</span></label>
+        <form class="queue-form" id="queue-form">
+          <label class="field" for="queue-input">Co mě zaskočilo</label>
+          <p class="hint">Zapiš si, čím tě někdo zaskočil. Vygeneruje se to přednostně.</p>
+          <div class="queue-row">
+            <input id="queue-input" type="text" maxlength="80" autocomplete="off" placeholder="třeba kintsugi">
+            <button class="secondary" type="submit">Přidat</button>
+          </div>
+        </form>
+        <ul class="queue" id="queue"></ul>
+      </div>
+
+      <div class="view" id="view-challenge" hidden>
+        <h2>Přišla ti výzva</h2>
+        <p class="hint" id="challenge-text"></p>
+        <div class="row">
+          <button class="primary" id="accept" type="button"></button>
+          <button class="quiet" id="decline" type="button">Odmítnout</button>
+        </div>
+      </div>
+
+      <div class="view" id="view-review" hidden>
+        <h2>Co si o tom pamatuješ?</h2>
+        <p class="hint">Řekni si to nahlas nebo v duchu. Teprve potom odkryj svůj zápis.</p>
+        <div class="row" id="review-ask">
+          <button class="primary" id="reveal" type="button">Ukázat můj zápis</button>
+          <button class="quiet" data-stop-review type="button">Skončit opakování</button>
+        </div>
+        <div id="review-answer" hidden>
+          <div class="answer" id="review-entry" tabindex="-1"></div>
+          <ul class="links" id="review-links"></ul>
+          <div class="row">
+            <button class="primary" id="remembered" type="button">Pamatuju si to</button>
+            <button class="secondary" id="forgotten" type="button">Potřebuju to oživit</button>
+            <button class="quiet" data-stop-review type="button">Skončit opakování</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="view-pick" hidden>
+        <h2>Kolik času tomu dáš?</h2>
+        <div class="times">
+          <button type="button" data-minutes="5"><i aria-hidden="true"></i><b>5 minut</b><span>Zjistíš, co to je</span></button>
+          <button type="button" data-minutes="10"><i aria-hidden="true"></i><b>10 minut</b><span>Pochopíš souvislosti</span></button>
+          <button type="button" data-minutes="15"><i aria-hidden="true"></i><b>15 minut</b><span>Udržíš konverzaci</span></button>
+          <button type="button" data-minutes="30"><i aria-hidden="true"></i><b>30 minut</b><span>Odpálíš kamaráda</span></button>
+        </div>
+        <p class="hint">Odpočet začne hned po výběru.</p>
+        <button class="quiet" id="another" type="button">Vygenerovat jiné téma</button>
+      </div>
+
+      <div class="view view-run" id="view-run" hidden>
+        <div>
+          <h2>Kde hledat</h2>
+          <ul class="links" id="links"></ul>
+          <h2>Na co si odpovědět</h2>
+          <ul class="questions">
+            <li>Co to je, jednou větou?</li>
+            <li>Kde a proč to vzniklo?</li>
+            <li>K čemu je to dobré nebo proč na tom záleží?</li>
+            <li>Jaký je konkrétní příklad?</li>
+            <li>Co je na tom sporné nebo překvapivé?</li>
+          </ul>
+        </div>
+        <div>
+          <label class="field" for="notes">Poznámky</label>
+          <textarea id="notes" rows="8" placeholder="Jména, letopočty, souvislosti…"></textarea>
+          <div class="row">
+            <button class="secondary" id="pause" type="button">Pozastavit</button>
+            <button class="quiet" id="end" type="button">Skončit dřív</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="view-done" hidden>
+        <label class="field" for="summary">Vysvětli to kamarádovi</label>
+        <p class="hint">Stačí dvě věty z hlavy. Co dokážeš říct vlastními slovy, to si zapamatuješ.</p>
+        <textarea id="summary" rows="4" maxlength="1500"></textarea>
+        <div class="row">
+          <button class="secondary" id="check" type="button" hidden>Zkontrolovat pomocí AI</button>
+          <button class="secondary" id="friend-reveal" type="button" hidden>Ukázat vysvětlení od kamaráda</button>
+          <button class="secondary" id="share" type="button">Vyzvat kamaráda</button>
+        </div>
+        <form class="code-form" id="code-form" hidden>
+          <label for="code">Přístupový kód ke kontrole</label>
+          <p class="hint">Téma a tvé vysvětlení se odešlou modelu Claude. Kód si prohlížeč zapamatuje.</p>
+          <div class="queue-row">
+            <input id="code" type="password" autocomplete="off">
+            <button class="secondary" type="submit">Zkontrolovat</button>
+          </div>
+        </form>
+        <div class="answer" id="check-result" tabindex="-1" hidden></div>
+        <div class="answer" id="friend" tabindex="-1" hidden></div>
+        <div class="row">
+          <button class="primary" id="save" type="button">Uložit do deníku</button>
+          <button class="quiet" id="discard" type="button">Zahodit</button>
+        </div>
+      </div>
+      <p class="message" id="message" role="status"></p>
+    </section>
+  </main>
+
+  <dialog id="journal" aria-labelledby="journal-title">
+    <div class="journal-head">
+      <h2 id="journal-title">Deník</h2>
+      <button class="secondary" id="journal-close" type="button">Zavřít</button>
+    </div>
+    <p id="journal-intro"></p>
+    <p class="journal-message" id="journal-message" role="status"></p>
+    <details class="map" id="map">
+      <summary id="map-title"></summary>
+      <ul id="map-list"></ul>
+    </details>
+    <ul id="journal-list"></ul>
+    <h3 class="backup-title">Záloha</h3>
+    <p>Deník je jen v tomhle prohlížeči. Zálohou ho přeneseš i na jiné zařízení, záznamy se sloučí.</p>
+    <div class="row">
+      <button class="secondary" id="export" type="button">Stáhnout zálohu</button>
+      <button class="secondary" id="import" type="button">Načíst zálohu</button>
+      <input id="import-file" type="file" accept="application/json,.json" hidden>
+    </div>
+  </dialog>
+  <noscript>Rozhled potřebuje zapnutý JavaScript.</noscript>
+</body>
+</html>
